@@ -1,0 +1,49 @@
+def font(sz, bold=False):
+    c.select_font_face("Inter", cairo.FONT_SLANT_NORMAL,
+                       cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+    c.set_font_size(sz)
+
+def text(x, y, s, sz=34, col=(1, 1, 1), bold=False, anchor="l"):
+    font(sz, bold)
+    ext = c.text_extents(s)
+    if anchor == "r":
+        x -= ext[4]
+    elif anchor == "c":
+        x -= ext[4] / 2
+    c.set_source_rgb(*col)
+    c.move_to(x, y)
+    c.show_text(s)
+    return ext[4]
+
+ORANGE = (0.95, 0.42, 0.12)
+
+def label(px_, py_, tx, ty, s, anchor="l", sub=None):
+    """nokta + kılavuz çizgi + etiket"""
+    c.set_source_rgb(*ORANGE)
+    c.arc(px_, py_, 7, 0, 2 * math.pi); c.fill()
+    c.set_line_width(2.5)
+    c.move_to(px_, py_)
+    c.line_to(tx, ty)
+    ex = 30 if anchor == "l" else -30
+    c.line_to(tx + ex, ty)
+    c.stroke()
+    tx2 = tx + (40 if anchor == "l" else -40)
+    text(tx2, ty + 12, s, 36, (1, 1, 1), True, anchor)
+    if sub:
+        text(tx2, ty + 52, sub, 26, (0.78, 0.78, 0.78), False, anchor)
+
+def steel_lin(x0, y0, x1, y1, dark=0.32, light=0.88):
+    g = cairo.LinearGradient(x0, y0, x1, y1)
+    for t, v in [(0, dark), (0.18, light * 0.82), (0.38, light), (0.6, light * 0.8), (1, dark * 0.85)]:
+        g.add_color_stop_rgb(t, v, v, v * 1.02)
+    return g
+
+def steel_rad(cx_, cy_, r0, r1, dark=0.32, light=0.88):
+    g = cairo.RadialGradient(cx_, cy_, r0, cx_, cy_, r1)
+    for t, v in [(0, dark), (0.18, light * 0.82), (0.38, light), (0.6, light * 0.8), (1, dark * 0.85)]:
+        g.add_color_stop_rgb(t, v, v, v * 1.02)
+    return g
+
+def outline(w=2.0, col=(0.15, 0.15, 0.17)):
+    c.set_source_rgb(*col); c.set_line_width(w); c.stroke()
+

@@ -1,0 +1,104 @@
+    RP = 80                 # bağlantı borusu yarıçapı
+    Xk, Yk = km(902.5, 75)  # kondenser çıkış flanşı (üst)
+    Rb = 170                # dirsek eğrilik yarıçapı
+    Ye = OY + 210
+    Yte = Ye - Rb
+    CX, RC = OX - 1450, 150  # baca ekseni / yarıçapı
+    BOT = GROUND - 150      # baca gövdesi alt ucu
+    TOPC = 150              # terminal üstü
+
+    # --- dikey çıkış borusu
+    c.set_source(steel_lin(Xk - RP, 0, Xk + RP, 0)); c.rectangle(Xk - RP, Ye, 2 * RP, Yk - Ye + 2); c.fill()
+    c.rectangle(Xk - RP, Ye, 2 * RP, Yk - Ye); outline(2)
+    # --- dirsek
+    ecx, ecy = Xk - Rb, Ye
+    c.set_source(steel_rad(ecx, ecy, Rb - RP, Rb + RP))
+    c.new_path()
+    c.arc_negative(ecx, ecy, Rb + RP, 0, -math.pi / 2)
+    c.line_to(ecx, ecy - (Rb - RP))
+    c.arc(ecx, ecy, Rb - RP, -math.pi / 2, 0)
+    c.close_path(); c.fill_preserve(); outline(2)
+    # --- yatay boru
+    hx0 = CX + RC
+    c.set_source(steel_lin(0, Yte + RP, 0, Yte - RP))
+    c.rectangle(hx0, Yte - RP, ecx - hx0 + 1, 2 * RP); c.fill()
+    c.rectangle(hx0, Yte - RP, ecx - hx0, 2 * RP); outline(2)
+    # flanşlar
+    def vflange(x, y, r):
+        c.set_source_rgb(0.22, 0.23, 0.25); c.rectangle(x - 9, y - r - 14, 18, 2 * r + 28); c.fill()
+    def hflange(x, y, r):
+        c.set_source_rgb(0.22, 0.23, 0.25); c.rectangle(x - r - 14, y - 9, 2 * r + 28, 18); c.fill()
+    hflange(Xk, Yk - 6, RP)
+    vflange(hx0 + 14, Yte, RP)
+    vflange((hx0 + ecx) / 2, Yte, RP)
+    hflange(Xk, Ye + 4, RP)
+
+    # --- baca gövdesi
+    c.set_source(steel_lin(CX - RC, 0, CX + RC, 0))
+    c.rectangle(CX - RC, TOPC + 130, 2 * RC, BOT - TOPC - 130); c.fill()
+    c.rectangle(CX - RC, TOPC + 130, 2 * RC, BOT - TOPC - 130); outline(2.5)
+    # segment ekleri
+    seg_ys = list(range(int(BOT - 140), int(TOPC + 200), -230))
+    for sy in seg_ys:
+        c.set_source_rgba(0.1, 0.1, 0.12, 0.6); c.set_line_width(3)
+        c.move_to(CX - RC, sy); c.line_to(CX + RC, sy); c.stroke()
+        c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(2)
+        c.move_to(CX - RC, sy + 4); c.line_to(CX + RC, sy + 4); c.stroke()
+    # kırık (ölçeksiz) işareti
+    by = TOPC + 470
+    c.set_source_rgb(*BG and (73 / 255, 73 / 255, 73 / 255))
+    c.new_path()
+    def wave(y0):
+        c.move_to(CX - RC - 20, y0)
+        for k in range(0, 2 * RC + 41, 4):
+            c.line_to(CX - RC - 20 + k, y0 + 14 * math.sin(k / (2 * RC + 40) * 2 * math.pi))
+    c.rectangle(CX - RC - 22, by - 4, 2 * RC + 44, 44); c.fill()
+    c.set_source_rgb(0.9, 0.9, 0.9); c.set_line_width(3)
+    wave(by); c.stroke(); wave(by + 36); c.stroke()
+    # terminal
+    c.set_source(steel_lin(CX - RC - 22, 0, CX + RC + 22, 0))
+    c.rectangle(CX - RC - 22, TOPC + 40, 2 * RC + 44, 90); c.fill()
+    c.rectangle(CX - RC - 22, TOPC + 40, 2 * RC + 44, 90); outline(2.5)
+    c.set_source(steel_lin(CX - RC + 10, 0, CX + RC - 10, 0))
+    c.rectangle(CX - RC + 10, TOPC, 2 * RC - 20, 42); c.fill()
+    c.rectangle(CX - RC + 10, TOPC, 2 * RC - 20, 42); outline(2)
+    c.set_source_rgb(0.12, 0.12, 0.13); c.rectangle(CX - RC + 10, TOPC - 6, 2 * RC - 20, 8); c.fill()
+    # duvar kelepçeleri
+    clamp_ys = [TOPC + 330, (TOPC + 330 + Yte) / 2 + 40]
+    for cy_ in clamp_ys:
+        c.set_source_rgb(0.08, 0.08, 0.09); c.rectangle(CX - RC - 8, cy_, 2 * RC + 16, 26); c.fill()
+        c.rectangle(CX - RC - 70, cy_ + 3, 62, 20); c.fill()
+        c.rectangle(CX - RC - 82, cy_ - 30, 14, 80); c.fill()
+    # Te bölgesi (yan çıkış ağzı)
+    c.set_source_rgba(0.1, 0.1, 0.12, 0.7); c.set_line_width(3)
+    c.arc(CX + RC, Yte, RP + 12, math.pi / 2, 3 * math.pi / 2); c.stroke()
+    c.set_source_rgba(0.1, 0.1, 0.12, 0.55)
+    c.move_to(CX - RC, Yte - RP - 30); c.line_to(CX + RC, Yte - RP - 30); c.stroke()
+    c.move_to(CX - RC, Yte + RP + 30); c.line_to(CX + RC, Yte + RP + 30); c.stroke()
+    # temizleme kapaklı modül
+    Ytm = Yte + 330
+    c.set_source(steel_lin(0, Ytm - 60, 0, Ytm + 60))
+    c.rectangle(CX - RC - 110, Ytm - 60, 110, 120); c.fill()
+    c.rectangle(CX - RC - 110, Ytm - 60, 110, 120); outline(2)
+    c.set_source_rgb(0.2, 0.21, 0.23); c.rectangle(CX - RC - 128, Ytm - 74, 22, 148); c.fill()
+    c.set_source_rgb(0.75, 0.75, 0.77)
+    for k in (-50, 0, 50):
+        c.arc(CX - RC - 117, Ytm + k, 5, 0, 2 * math.pi); c.fill()
+    c.set_source_rgba(0.1, 0.1, 0.12, 0.6); c.set_line_width(3)
+    c.move_to(CX - RC, Ytm - 90); c.line_to(CX + RC, Ytm - 90); c.stroke()
+    c.move_to(CX - RC, Ytm + 90); c.line_to(CX + RC, Ytm + 90); c.stroke()
+    # kondens parçası (alt) + konik dip
+    Ykp = BOT - 70
+    c.set_source_rgb(0.2, 0.21, 0.23)
+    c.move_to(CX - RC, BOT); c.line_to(CX + RC, BOT); c.line_to(CX + 40, BOT + 55); c.line_to(CX - 40, BOT + 55); c.close_path(); c.fill()
+    # sifon (U boru)
+    c.set_source_rgb(0.62, 0.63, 0.65); c.set_line_width(16)
+    c.move_to(CX, BOT + 55); c.line_to(CX, BOT + 95)
+    c.arc_negative(CX + 30, BOT + 95, 30, math.pi, 0)
+    c.line_to(CX + 60, BOT + 70); c.line_to(CX + 130, BOT + 70); c.line_to(CX + 130, GROUND); c.stroke()
+    # taşıyıcı ayak / kaide
+    c.set_source_rgb(0.16, 0.17, 0.19)
+    c.rectangle(CX - RC - 10, BOT - 4, 2 * RC + 20, 14); c.fill()
+    for lx in (CX - RC + 5, CX + RC - 25):
+        c.rectangle(lx, BOT + 10, 20, GROUND - BOT - 10); c.fill()
+    c.rectangle(CX - RC - 30, GROUND - 12, 2 * RC + 60, 12); c.fill()
