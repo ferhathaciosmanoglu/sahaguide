@@ -7,6 +7,10 @@ from PIL import Image, ImageDraw, ImageFilter
 import cairocffi as cairo
 
 OUT = sys.argv[1]
+# --kablosuz: kablolar ve kablo lejantı görsele çizilmez (uygulama kabloları SVG katmanı olarak çizer)
+# --kablolar dosya.json: kablo güzergâhlarını (görsel piksel koordinatı) JSON olarak yazar
+KABLOSUZ = "--kablosuz" in sys.argv
+KJSON = sys.argv[sys.argv.index("--kablolar") + 1] if "--kablolar" in sys.argv else None
 KAZAN = G("kazan-A0600-yan.jpg")
 KOND = G("kimg-006.png")
 PANEL = G("panel_flat.png")
@@ -222,7 +226,13 @@ def badge(x, y, n, r=20):
 COL = {
  "pt": (1.0, 0.82, 0.2), "sv": (0.25, 0.62, 1.0), "tm": (0.25, 0.85, 0.5),
  "bb": (1.0, 0.3, 0.3), "tt": (0.3, 0.9, 0.95), "pm": (0.78, 0.5, 1.0), "kt": (1.0, 0.45, 0.75)}
-def cable(pts, col, w=7):
+CABLES = []
+def cable(pts, col, w=7, legend=False):
+    if not legend:
+        key = next(k for k, v in COL.items() if v == col)
+        CABLES.append({"key": key, "color": "#%02x%02x%02x" % tuple(round(x * 255) for x in col), "pts": [[round(x), round(y)] for x, y in pts]})
+    if KABLOSUZ:
+        return
     c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
     c.move_to(*pts[0])
     for p in pts[1:]: c.line_to(*p)
@@ -324,17 +334,24 @@ c.set_source_rgba(1, 1, 1, 0.5); c.set_line_width(2); c.set_dash([10, 8])
 c.move_to(IX + IW / 2, IY + IH + 6); c.line_to(1700, KTOP - 190); c.stroke(); c.set_dash([])
 
 # ---- kablo lejantı ----
+if KABLOSUZ:
+    items = []
 LXg, LYg = 150, 330
 items = [("pt", "PT100 → Brülör (direkt)"), ("sv", "Sıvı seviye elektrodu → Pano"),
          ("tm", "Mekanik termostat → Pano"), ("bb", "Pano → Brülör besleme"),
          ("tt", "Pano → Brülör T1–T2"), ("pm", "Pano → Kondenser pompası (4 kablo)"), ("kt", "Kondenser mek. termostatı → Pano")]
-c.set_source_rgba(0, 0, 0, 0.35); c.rectangle(LXg, LYg, 700, 90 + len(items) * 56); c.fill()
-c.set_source_rgb(*ORANGE); c.rectangle(LXg, LYg, 8, 90 + len(items) * 56); c.fill()
-text(LXg + 30, LYg + 52, "KABLO GÜZERGÂHLARI", 32, (1, 1, 1), True)
+if items:
+    c.set_source_rgba(0, 0, 0, 0.35); c.rectangle(LXg, LYg, 700, 90 + len(items) * 56); c.fill()
+    c.set_source_rgb(*ORANGE); c.rectangle(LXg, LYg, 8, 90 + len(items) * 56); c.fill()
+    text(LXg + 30, LYg + 52, "KABLO GÜZERGÂHLARI", 32, (1, 1, 1), True)
 for i, (k, s_) in enumerate(items):
     yy_ = LYg + 105 + i * 56
-    cable([(LXg + 32, yy_ - 10), (LXg + 110, yy_ - 10)], COL[k])
+    cable([(LXg + 32, yy_ - 10), (LXg + 110, yy_ - 10)], COL[k], legend=True)
     text(LXg + 135, yy_, s_, 28, (0.92, 0.92, 0.92))
+if KJSON:
+    import json
+    with open(KJSON, "w", encoding="utf-8") as f:
+        json.dump(CABLES, f, ensure_ascii=False, indent=1)
 
 surf.write_to_png(OUT)
 print("ok", W, H, "logo", X0, X1, "panel", PX, PY, PW_, PH_)

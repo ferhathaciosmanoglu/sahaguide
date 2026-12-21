@@ -28,12 +28,12 @@ Bir parçaya dokununca alttan kart açılır. Kartta parçanın görevi, datashe
 
 ## Güncelleme
 - Dosyaları değiştirdikten sonra `sw.js` içindeki `VERSION` değerini artır (ör. `v1.0.1`). Telefonlar bir sonraki açılışta "Yeni sürüm hazır – Yenile" uyarısı gösterir.
-- Yerleşik projeye parça eklemek için `data.js` dosyasını düzenle. Görseller `projects/aqua-6000/` klasöründe.
-- Yeni bir projeyi herkese yerleşik olarak dağıtmak istersen önce uygulamada oluştur ve dışa aktar. Sonra o projeyi `data.js` dosyasına eklememi isteyebilirsin.
+- Yerleşik projeye parça eklemek için `projects/aqua-6000/project.json` dosyasını düzenle. Görseller aynı klasörde.
+- Yeni bir projeyi herkese yerleşik olarak dağıtmak için önce uygulamada oluştur ve dışa aktar. Sonra `python3 tools/import-builtin.py dosya.enorpa.json` çalıştır: görseller `projects/<id>/` klasörüne çıkarılır ve proje `projects/index.json` listesine eklenir.
 
 ## Dosya yapısı
 ```
-index.html  app.css  app.js  data.js  sw.js  manifest.webmanifest
+index.html  app.css  app.js  data.js  sw.js  manifest.webmanifest  i18n/  projects/
 icons/      uygulama ikonları
 vendor/     jsQR (QR okuma), qrcode-generator (QR üretme), pdf.js (PDF → sayfa)
 projects/aqua-6000/   yerleşik proje görselleri
