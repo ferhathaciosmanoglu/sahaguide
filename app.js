@@ -313,7 +313,7 @@ function renderHome() {
    }).join('')}</div>`).join('')}
    ${loose.length ? `<h2>${esc(T('Kategorisiz projeler'))}</h2><div class="list">${loose.map(p => `<a class="li" href="#p-${esc(p.id)}"><span class="k">${(p.parts || []).length}</span><span><b>${esc(L(p, 'name'))}</b><small>${esc(L(p, 'sub'))}</small></span></a>`).join('')}</div>` : ''}
    ${pendingSW ? `<div class="warn row" style="justify-content:space-between;margin-top:18px"><span>${esc(T('Yeni sürüm hazır.'))}</span><button class="btn sm pri" id="upd">${esc(T('Yenile'))}</button></div>` : ''}
-   <p class="note" style="margin-top:22px">${esc(T(navigator.onLine ? 'Çevrimiçi' : 'Çevrimdışı'))} · ${esc(T('Sürüm {v}', { v: '1.4' }))} · ${esc(T('Kendi eklediğin içerik yalnızca bu cihazda saklanır; ekiple paylaşmak için projeyi dışa aktar.'))}</p>
+   <p class="note" style="margin-top:22px">${esc(T(navigator.onLine ? 'Çevrimiçi' : 'Çevrimdışı'))} · ${esc(T('Sürüm {v}', { v: '1.4.1' }))} · ${esc(T('Kendi eklediğin içerik yalnızca bu cihazda saklanır; ekiple paylaşmak için projeyi dışa aktar.'))}</p>
    <p class="note" id="stg"></p>
   </div>`;
   $('#hs').onsubmit = e => { e.preventDefault(); location.hash = 'ara--' + encodeURIComponent($('input', e.target).value); };
@@ -398,16 +398,16 @@ function cableLayer(p, v, V, cables) {
   svg.innerHTML = `<rect class="cb-dim" x="0" y="0" width="${V.W}" height="${V.H}"/>` + cables.map(c => `<g data-g="${esc(c.id)}"><polyline class="cb-o" points="${pts(c)}"/><polyline class="cb-l" points="${pts(c)}" style="stroke:${esc(c.color || '#e8501e')}"/><polyline class="cb-hit" data-cb="${esc(c.id)}" points="${pts(c)}"><title>${esc(L(c, 'name'))}</title></polyline></g>`).join('');
   $('img', V.cv).after(svg);
   const shown = c => st.solo ? st.solo === c.id : !st.off.has(c.id);
-  const L = {
+  const layer = {
     btn: null,
     sync() {
       cables.forEach(c => { const g = svg.querySelector(`[data-g="${CSS.escape(c.id)}"]`); g.classList.toggle('off', !shown(c)); g.classList.toggle('solo', st.solo === c.id); });
       svg.classList.toggle('dim', !!st.solo || (!!v.bakedCables && st.off.size > 0));
-      if (L.btn) L.btn.classList.toggle('on', cables.some(shown));
+      if (layer.btn) layer.btn.classList.toggle('on', cables.some(shown));
     },
     open(id) {
       const c = cables.find(x => x.id === id); if (!c) return;
-      st.solo = id; L.sync();
+      st.solo = id; layer.sync();
       const xs = c.pts.map(q => q[0]), ys = c.pts.map(q => q[1]);
       V.focus([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 0.3);
       const pl = id2 => { const t = (p.parts || []).find(x => x.id === id2); return t ? `<button class="pc" data-pt="${esc(t.id)}">${esc(t.code)} · ${esc(L(t, 'name'))}</button>` : ''; };
@@ -416,22 +416,22 @@ function cableLayer(p, v, V, cables) {
         ${c.from || c.to ? `<div class="field"><span>${esc(T('Başlangıç → bitiş'))}</span><div>${pl(c.from)} ${pl(c.to)}</div></div>` : ''}
         ${c.note ? `<p class="note">${esc(L(c, 'note'))}</p>` : ''}
         <div class="acts"><button class="btn" data-all>${esc(T('Tüm kabloları göster'))}</button><button class="btn" data-ls>${esc(T('Kablo listesi'))}</button></div>`);
-      $$('[data-pt]', s).forEach(b => b.onclick = () => { st.solo = null; L.sync(); openPart(p, (p.parts || []).find(x => x.id === b.dataset.pt), V); });
-      $('[data-all]', s).onclick = () => { st.solo = null; st.off.clear(); L.sync(); closeSheet(); };
-      $('[data-ls]', s).onclick = () => L.list();
+      $$('[data-pt]', s).forEach(b => b.onclick = () => { st.solo = null; layer.sync(); openPart(p, (p.parts || []).find(x => x.id === b.dataset.pt), V); });
+      $('[data-all]', s).onclick = () => { st.solo = null; st.off.clear(); layer.sync(); closeSheet(); };
+      $('[data-ls]', s).onclick = () => layer.list();
     },
     list() {
       const s = openSheet(`<h2>${esc(T('Kablolar'))}</h2><p class="note">${esc(T('Göstermek istediğin kabloları seç. Kablonun adına dokunursan tek başına vurgulanır.'))}</p>
         <div class="row" style="margin-bottom:8px"><button class="btn sm" data-on>${esc(T('Hepsini aç'))}</button><button class="btn sm" data-offall>${esc(T('Hepsini kapat'))}</button></div>
         <div class="list">${cables.map(c => `<div class="li cb-row"><label class="cb-tg"><input type="checkbox" data-t="${esc(c.id)}" ${!st.off.has(c.id) ? 'checked' : ''} aria-label="${esc(L(c, 'name'))}"><i style="background:${esc(c.color)}"></i></label><button class="cb-nm" data-o="${esc(c.id)}"><b>${esc(L(c, 'name'))}</b><small>${esc(L(c, 'spec'))}</small></button></div>`).join('')}</div>`, false);
-      const re = () => { st.solo = null; L.sync(); };
+      const re = () => { st.solo = null; layer.sync(); };
       $$('[data-t]', s).forEach(i => i.onchange = () => { i.checked ? st.off.delete(i.dataset.t) : st.off.add(i.dataset.t); re(); });
       $('[data-on]', s).onclick = () => { st.off.clear(); $$('[data-t]', s).forEach(i => i.checked = true); re(); };
       $('[data-offall]', s).onclick = () => { cables.forEach(c => st.off.add(c.id)); $$('[data-t]', s).forEach(i => i.checked = false); re(); };
-      $$('[data-o]', s).forEach(b => b.onclick = () => L.open(b.dataset.o));
+      $$('[data-o]', s).forEach(b => b.onclick = () => layer.open(b.dataset.o));
     }
   };
-  return L;
+  return layer;
 }
 function faultsFor(p, id) { return (p.faults || []).filter(f => (f.parts || []).includes(id) || (f.causes || []).some(c => (c[2] || []).includes(id))); }
 /* ---------- kılavuz (dokununca açılan) ----------

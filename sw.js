@@ -1,5 +1,5 @@
 // ENORPA Servis-Saha Kılavuzu – çevrimdışı önbellek
-const VERSION = "v1.4.0";
+const VERSION = "v1.4.1";
 const CACHE = "enorpa-servis-saha-" + VERSION;
 const CORE = [
   "./", "index.html", "app.css", "app.js", "data.js", "manifest.webmanifest",
